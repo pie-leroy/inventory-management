@@ -39,19 +39,27 @@
         <div class="stats-grid">
           <div class="stat-card info">
             <div class="stat-label">{{ t('restocking.budget') }}</div>
-            <div class="stat-value">{{ formatCurrency(recommendation.budget, currentCurrency) }}</div>
+            <div class="stat-value">
+              {{ formatCurrency(recommendation.budget, currentCurrency) }}
+            </div>
           </div>
           <div class="stat-card success">
             <div class="stat-label">{{ t('restocking.spent') }}</div>
-            <div class="stat-value">{{ formatCurrency(recommendation.total_cost, currentCurrency) }}</div>
+            <div class="stat-value">
+              {{ formatCurrency(recommendation.total_cost, currentCurrency) }}
+            </div>
           </div>
           <div class="stat-card">
             <div class="stat-label">{{ t('restocking.remaining') }}</div>
-            <div class="stat-value">{{ formatCurrency(recommendation.remaining_budget, currentCurrency) }}</div>
+            <div class="stat-value">
+              {{ formatCurrency(recommendation.remaining_budget, currentCurrency) }}
+            </div>
           </div>
           <div class="stat-card warning">
             <div class="stat-label">{{ t('restocking.fullRestockCost') }}</div>
-            <div class="stat-value">{{ formatCurrency(recommendation.full_restock_cost, currentCurrency) }}</div>
+            <div class="stat-value">
+              {{ formatCurrency(recommendation.full_restock_cost, currentCurrency) }}
+            </div>
           </div>
         </div>
 
@@ -78,7 +86,9 @@
               </thead>
               <tbody>
                 <tr v-for="line in lines" :key="line.item_sku">
-                  <td><strong>{{ line.item_sku }}</strong></td>
+                  <td>
+                    <strong>{{ line.item_sku }}</strong>
+                  </td>
                   <td>{{ line.item_name }}</td>
                   <td>
                     <span :class="['badge', line.trend]">{{ t('trends.' + line.trend) }}</span>
@@ -90,10 +100,15 @@
                       v-if="line.is_partial"
                       class="badge warning partial-badge"
                       :title="t('restocking.partialHint')"
-                    >{{ t('restocking.partial') }}</span>
+                      >{{ t('restocking.partial') }}</span
+                    >
                   </td>
-                  <td class="num">{{ formatCurrencyWithDecimals(line.unit_cost, currentCurrency, 2) }}</td>
-                  <td class="num"><strong>{{ formatCurrency(line.line_total, currentCurrency) }}</strong></td>
+                  <td class="num">
+                    {{ formatCurrencyWithDecimals(line.unit_cost, currentCurrency, 2) }}
+                  </td>
+                  <td class="num">
+                    <strong>{{ formatCurrency(line.line_total, currentCurrency) }}</strong>
+                  </td>
                   <td>{{ line.supplier_name }}</td>
                   <td class="num">{{ t('restocking.days', { count: line.lead_time_days }) }}</td>
                 </tr>
@@ -119,8 +134,16 @@
       </div>
 
       <div v-if="orderResult" class="success-box" role="status">
-        <span>{{ t('restocking.orderPlaced', { id: orderResult.id, date: orderResult.date, days: orderResult.days }) }}</span>
-        <router-link to="/orders" class="success-link">{{ t('restocking.viewOrders') }}</router-link>
+        <span>{{
+          t('restocking.orderPlaced', {
+            id: orderResult.id,
+            date: orderResult.date,
+            days: orderResult.days,
+          })
+        }}</span>
+        <router-link to="/orders" class="success-link">{{
+          t('restocking.viewOrders')
+        }}</router-link>
       </div>
       <div v-if="orderError" class="error" role="alert">{{ orderError }}</div>
     </div>
@@ -128,179 +151,179 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { api } from '../api'
-import { useI18n } from '../composables/useI18n'
-import { formatCurrency, formatCurrencyWithDecimals } from '../utils/currency'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { api } from '../api';
+import { useI18n } from '../composables/useI18n';
+import { formatCurrency, formatCurrencyWithDecimals } from '../utils/currency';
 
-const DEBOUNCE_MS = 250
-const STEP = 500
-const MAX_ROUNDING = 1000
+const DEBOUNCE_MS = 250;
+const STEP = 500;
+const MAX_ROUNDING = 1000;
 
 export default {
   name: 'Restocking',
   setup() {
-    const { t, currentCurrency, currentLocale } = useI18n()
+    const { t, currentCurrency, currentLocale } = useI18n();
 
-    const loading = ref(true)
-    const error = ref(null)
-    const reloadError = ref(null)
+    const loading = ref(true);
+    const error = ref(null);
+    const reloadError = ref(null);
 
-    const maxBudget = ref(MAX_ROUNDING)
-    const budget = ref(0)
-    const recommendation = ref(null)
+    const maxBudget = ref(MAX_ROUNDING);
+    const budget = ref(0);
+    const recommendation = ref(null);
     // Budget the displayed recommendation was computed for
-    const recommendedFor = ref(0)
-    const pending = ref(false)
+    const recommendedFor = ref(0);
+    const pending = ref(false);
 
-    const placing = ref(false)
-    const orderResult = ref(null)
-    const orderError = ref(null)
+    const placing = ref(false);
+    const orderResult = ref(null);
+    const orderError = ref(null);
 
-    let debounceTimer = null
-    let requestCounter = 0
+    let debounceTimer = null;
+    let requestCounter = 0;
 
-    const lines = computed(() => (recommendation.value ? recommendation.value.lines : []))
+    const lines = computed(() => (recommendation.value ? recommendation.value.lines : []));
 
     const orderLeadTime = computed(() =>
       lines.value.reduce((max, l) => Math.max(max, Number(l.lead_time_days) || 0), 0)
-    )
+    );
 
     const sliderFill = computed(() =>
       maxBudget.value > 0 ? Math.min(100, Math.max(0, (budget.value / maxBudget.value) * 100)) : 0
-    )
+    );
 
     // Once an order is placed the button stays disabled until the budget changes,
     // otherwise the same recommendation could be submitted twice by mistake.
     const canPlaceOrder = computed(
       () => lines.value.length > 0 && !placing.value && !pending.value && !orderResult.value
-    )
+    );
 
     const clearDebounce = () => {
       if (debounceTimer !== null) {
-        clearTimeout(debounceTimer)
-        debounceTimer = null
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
       }
-    }
+    };
 
     const loadRecommendations = async (requestedBudget) => {
-      const requestId = ++requestCounter
-      pending.value = true
+      const requestId = ++requestCounter;
+      pending.value = true;
       try {
-        const data = await api.getRestockRecommendations(requestedBudget)
-        if (requestId !== requestCounter) return false
-        recommendation.value = data
-        recommendedFor.value = requestedBudget
-        reloadError.value = null
-        return true
+        const data = await api.getRestockRecommendations(requestedBudget);
+        if (requestId !== requestCounter) return false;
+        recommendation.value = data;
+        recommendedFor.value = requestedBudget;
+        reloadError.value = null;
+        return true;
       } catch (err) {
-        if (requestId !== requestCounter) return false
-        console.error('Restocking load error:', err)
-        throw err
+        if (requestId !== requestCounter) return false;
+        console.error('Restocking load error:', err);
+        throw err;
       } finally {
-        if (requestId === requestCounter) pending.value = false
+        if (requestId === requestCounter) pending.value = false;
       }
-    }
+    };
 
     const reloadInline = async (requestedBudget) => {
       try {
-        await loadRecommendations(requestedBudget)
+        await loadRecommendations(requestedBudget);
       } catch (err) {
-        reloadError.value = t('restocking.loadError') + ': ' + err.message
+        reloadError.value = t('restocking.loadError') + ': ' + err.message;
       }
-    }
+    };
 
     const scheduleReload = () => {
-      clearDebounce()
+      clearDebounce();
       // Invalidate any request still in flight: its result is for an outdated budget
-      requestCounter++
-      pending.value = true
+      requestCounter++;
+      pending.value = true;
       debounceTimer = setTimeout(() => {
-        debounceTimer = null
-        reloadInline(budget.value)
-      }, DEBOUNCE_MS)
-    }
+        debounceTimer = null;
+        reloadInline(budget.value);
+      }, DEBOUNCE_MS);
+    };
 
     const onBudgetInput = (event) => {
-      const value = Number(event.target.value)
-      if (!Number.isFinite(value) || value < 0) return
-      budget.value = value
-      orderResult.value = null
-      orderError.value = null
-      scheduleReload()
-    }
+      const value = Number(event.target.value);
+      if (!Number.isFinite(value) || value < 0) return;
+      budget.value = value;
+      orderResult.value = null;
+      orderError.value = null;
+      scheduleReload();
+    };
 
     const initialLoad = async () => {
       try {
-        loading.value = true
-        error.value = null
-        const probe = await api.getRestockRecommendations(0)
-        const fullCost = Number(probe.full_restock_cost) || 0
-        const max = Math.ceil(fullCost / MAX_ROUNDING) * MAX_ROUNDING || MAX_ROUNDING
-        maxBudget.value = max
-        budget.value = Math.min(max, Math.round((max * 0.5) / STEP) * STEP)
-        await loadRecommendations(budget.value)
+        loading.value = true;
+        error.value = null;
+        const probe = await api.getRestockRecommendations(0);
+        const fullCost = Number(probe.full_restock_cost) || 0;
+        const max = Math.ceil(fullCost / MAX_ROUNDING) * MAX_ROUNDING || MAX_ROUNDING;
+        maxBudget.value = max;
+        budget.value = Math.min(max, Math.round((max * 0.5) / STEP) * STEP);
+        await loadRecommendations(budget.value);
         if (!recommendation.value) {
           // Superseded request (should not happen during the initial load)
-          recommendation.value = probe
-          recommendedFor.value = 0
+          recommendation.value = probe;
+          recommendedFor.value = 0;
         }
       } catch (err) {
-        error.value = t('restocking.loadError') + ': ' + err.message
+        error.value = t('restocking.loadError') + ': ' + err.message;
       } finally {
-        loading.value = false
+        loading.value = false;
       }
-    }
+    };
 
     const getErrorDetail = (err) => {
-      const detail = err && err.response && err.response.data && err.response.data.detail
-      return typeof detail === 'string' ? detail : null
-    }
+      const detail = err && err.response && err.response.data && err.response.data.detail;
+      return typeof detail === 'string' ? detail : null;
+    };
 
     const formatDate = (dateString) => {
-      if (!dateString) return '-'
-      const date = new Date(dateString)
-      if (isNaN(date.getTime())) return String(dateString)
-      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      const options = /^\d{4}-\d{2}-\d{2}$/.test(dateString) ? { timeZone: 'UTC' } : undefined
-      return date.toLocaleDateString(locale, options)
-    }
+      if (!dateString) return '-';
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return String(dateString);
+      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US';
+      const options = /^\d{4}-\d{2}-\d{2}$/.test(dateString) ? { timeZone: 'UTC' } : undefined;
+      return date.toLocaleDateString(locale, options);
+    };
 
     const placeOrder = async () => {
-      if (!canPlaceOrder.value) return
-      placing.value = true
-      orderResult.value = null
-      orderError.value = null
+      if (!canPlaceOrder.value) return;
+      placing.value = true;
+      orderResult.value = null;
+      orderError.value = null;
       try {
         const result = await api.createRestockOrder({
-          items: lines.value.map(l => ({ item_sku: l.item_sku, quantity: l.quantity })),
-          budget: recommendedFor.value
-        })
+          items: lines.value.map((l) => ({ item_sku: l.item_sku, quantity: l.quantity })),
+          budget: recommendedFor.value,
+        });
         orderResult.value = {
           id: result.id,
           date: formatDate(result.expected_delivery),
-          days: result.lead_time_days
-        }
-        clearDebounce()
-        await reloadInline(budget.value)
+          days: result.lead_time_days,
+        };
+        clearDebounce();
+        await reloadInline(budget.value);
       } catch (err) {
-        console.error('Restock order error:', err)
-        const detail = getErrorDetail(err)
+        console.error('Restock order error:', err);
+        const detail = getErrorDetail(err);
         orderError.value = detail
           ? `${t('restocking.orderError')}: ${detail}`
-          : t('restocking.orderError')
+          : t('restocking.orderError');
       } finally {
-        placing.value = false
+        placing.value = false;
       }
-    }
+    };
 
-    onMounted(initialLoad)
+    onMounted(initialLoad);
 
     onBeforeUnmount(() => {
-      clearDebounce()
+      clearDebounce();
       // Invalidate any in-flight request
-      requestCounter++
-    })
+      requestCounter++;
+    });
 
     return {
       t,
@@ -323,10 +346,10 @@ export default {
       orderResult,
       orderError,
       onBudgetInput,
-      placeOrder
-    }
-  }
-}
+      placeOrder,
+    };
+  },
+};
 </script>
 
 <style scoped>
@@ -483,7 +506,9 @@ export default {
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .place-order-btn:hover:not(:disabled) {

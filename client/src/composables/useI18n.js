@@ -1,94 +1,94 @@
-import { ref, computed } from 'vue'
-import en from '../locales/en'
-import ja from '../locales/ja'
+import { ref, computed } from 'vue';
+import en from '../locales/en';
+import ja from '../locales/ja';
 
 const translations = {
   en,
-  ja
-}
+  ja,
+};
 
 // Load saved locale from localStorage, default to 'en'
-const savedLocale = localStorage.getItem('app-locale') || 'en'
-const currentLocale = ref(savedLocale)
+const savedLocale = localStorage.getItem('app-locale') || 'en';
+const currentLocale = ref(savedLocale);
 
 // Currency is automatically set based on locale (en -> USD, ja -> JPY)
 const currentCurrency = computed(() => {
-  return currentLocale.value === 'ja' ? 'JPY' : 'USD'
-})
+  return currentLocale.value === 'ja' ? 'JPY' : 'USD';
+});
 
 export function useI18n() {
   const t = (key, params = {}) => {
-    const keys = key.split('.')
-    let value = translations[currentLocale.value]
+    const keys = key.split('.');
+    let value = translations[currentLocale.value];
 
     for (const k of keys) {
       if (value && typeof value === 'object') {
-        value = value[k]
+        value = value[k];
       } else {
         // If translation not found, try English as fallback
         if (currentLocale.value !== 'en') {
-          let fallback = translations.en
+          let fallback = translations.en;
           for (const fk of keys) {
             if (fallback && typeof fallback === 'object') {
-              fallback = fallback[fk]
+              fallback = fallback[fk];
             } else {
-              break
+              break;
             }
           }
           if (fallback && typeof fallback === 'string') {
-            return replacePlaceholders(fallback, params)
+            return replacePlaceholders(fallback, params);
           }
         }
         // If still not found, return the key itself
-        return key
+        return key;
       }
     }
 
     if (typeof value === 'string') {
-      return replacePlaceholders(value, params)
+      return replacePlaceholders(value, params);
     }
 
-    return key
-  }
+    return key;
+  };
 
   const replacePlaceholders = (text, params) => {
     return text.replace(/\{(\w+)\}/g, (match, key) => {
-      return params[key] !== undefined ? params[key] : match
-    })
-  }
+      return params[key] !== undefined ? params[key] : match;
+    });
+  };
 
   const setLocale = (locale) => {
     if (translations[locale]) {
-      currentLocale.value = locale
-      localStorage.setItem('app-locale', locale)
+      currentLocale.value = locale;
+      localStorage.setItem('app-locale', locale);
     }
-  }
+  };
 
-  const availableLocales = computed(() => Object.keys(translations))
+  const availableLocales = computed(() => Object.keys(translations));
 
   const localeName = computed(() => {
     const names = {
       en: 'English',
-      ja: '日本語'
-    }
-    return names[currentLocale.value] || currentLocale.value
-  })
+      ja: '日本語',
+    };
+    return names[currentLocale.value] || currentLocale.value;
+  });
 
   // Translate product names
   const translateProductName = (productName) => {
     if (currentLocale.value === 'ja' && translations.ja.productNames[productName]) {
-      return translations.ja.productNames[productName]
+      return translations.ja.productNames[productName];
     }
-    return productName
-  }
+    return productName;
+  };
 
   // Translate customer names
   const translateCustomerName = (customerName) => {
     if (currentLocale.value === 'ja' && translations.ja.customerNames[customerName]) {
-      return translations.ja.customerNames[customerName]
+      return translations.ja.customerNames[customerName];
     }
-    return customerName
-  }
+    return customerName;
+  };
 
   // Translate warehouse names
   const translateWarehouse = (warehouseName) => {
@@ -96,23 +96,23 @@ export function useI18n() {
       // Handle city names
       const cityMap = {
         'San Francisco': 'サンフランシスコ',
-        'London': 'ロンドン',
-        'Tokyo': '東京'
-      }
+        London: 'ロンドン',
+        Tokyo: '東京',
+      };
 
       if (cityMap[warehouseName]) {
-        return cityMap[warehouseName]
+        return cityMap[warehouseName];
       }
 
       // Handle "Warehouse X-##" pattern
       if (warehouseName.startsWith('Warehouse ')) {
-        return warehouseName.replace('Warehouse ', '倉庫')
+        return warehouseName.replace('Warehouse ', '倉庫');
       }
 
-      return warehouseName
+      return warehouseName;
     }
-    return warehouseName
-  }
+    return warehouseName;
+  };
 
   return {
     t,
@@ -123,6 +123,6 @@ export function useI18n() {
     localeName,
     translateProductName,
     translateCustomerName,
-    translateWarehouse
-  }
+    translateWarehouse,
+  };
 }

@@ -7,7 +7,12 @@
             <h3 class="modal-title">{{ t('profileDetails.title') }}</h3>
             <button class="close-button" @click="close">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path
+                  d="M15 5L5 15M5 5L15 15"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
               </svg>
             </button>
           </div>
@@ -66,34 +71,34 @@
 </template>
 
 <script setup>
-import { useAuth } from '../composables/useAuth'
-import { useI18n } from '../composables/useI18n'
+import { useAuth } from '../composables/useAuth';
+import { useI18n } from '../composables/useI18n';
 
-const { currentUser, getInitials } = useAuth()
-const { t, currentLocale } = useI18n()
+const { currentUser, getInitials } = useAuth();
+const { t, currentLocale } = useI18n();
 
 const props = defineProps({
   isOpen: {
     type: Boolean,
-    default: false
-  }
-})
+    default: false,
+  },
+});
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close']);
 
 const close = () => {
-  emit('close')
-}
+  emit('close');
+};
 
 const formatDate = (dateString) => {
-  const date = new Date(dateString)
-  const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
+  const date = new Date(dateString);
+  const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US';
   return date.toLocaleDateString(locale, {
     year: 'numeric',
     month: 'long',
-    day: 'numeric'
-  })
-}
+    day: 'numeric',
+  });
+};
 </script>
 
 <style scoped>

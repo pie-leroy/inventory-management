@@ -46,7 +46,9 @@
             </thead>
             <tbody>
               <tr v-for="order in orders" :key="order.id">
-                <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
+                <td class="col-order-number">
+                  <strong>{{ order.order_number }}</strong>
+                </td>
                 <td class="col-customer">{{ translateCustomerName(order.customer) }}</td>
                 <td class="col-items">
                   <details class="items-details">
@@ -56,7 +58,10 @@
                     <div class="items-dropdown">
                       <div v-for="(item, idx) in order.items" :key="idx" class="item-entry">
                         <span class="item-name">{{ translateProductName(item.name) }}</span>
-                        <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ currencySymbol }}{{ item.unit_price }}</span>
+                        <span class="item-meta"
+                          >{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ currencySymbol
+                          }}{{ item.unit_price }}</span
+                        >
                       </div>
                     </div>
                   </details>
@@ -68,7 +73,9 @@
                 </td>
                 <td class="col-date">{{ formatDate(order.order_date) }}</td>
                 <td class="col-date">{{ formatDate(order.expected_delivery) }}</td>
-                <td class="col-value"><strong>{{ currencySymbol }}{{ order.total_value.toLocaleString() }}</strong></td>
+                <td class="col-value">
+                  <strong>{{ currencySymbol }}{{ order.total_value.toLocaleString() }}</strong>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -103,7 +110,9 @@
           </thead>
           <tbody>
             <tr v-for="order in submittedOrders" :key="order.id">
-              <td class="col-order-number"><strong>{{ order.id }}</strong></td>
+              <td class="col-order-number">
+                <strong>{{ order.id }}</strong>
+              </td>
               <td class="col-date">{{ formatSafeDate(order.created_at) }}</td>
               <td class="col-items">
                 <details class="items-details">
@@ -112,13 +121,20 @@
                   </summary>
                   <div class="items-dropdown">
                     <div v-for="line in order.lines || []" :key="line.item_sku" class="item-entry">
-                      <span class="item-name">{{ translateProductName(line.item_name) }} ({{ line.item_sku }}) x {{ line.quantity }}</span>
-                      <span class="item-meta">{{ t('orders.submitted.supplier') }}: {{ line.supplier_name }}</span>
+                      <span class="item-name"
+                        >{{ translateProductName(line.item_name) }} ({{ line.item_sku }}) x
+                        {{ line.quantity }}</span
+                      >
+                      <span class="item-meta"
+                        >{{ t('orders.submitted.supplier') }}: {{ line.supplier_name }}</span
+                      >
                     </div>
                   </div>
                 </details>
               </td>
-              <td class="col-value"><strong>{{ formatCurrency(order.total_cost, currentCurrency) }}</strong></td>
+              <td class="col-value">
+                <strong>{{ formatCurrency(order.total_cost, currentCurrency) }}</strong>
+              </td>
               <td class="col-lead-time">
                 <span class="badge info lead-time-badge">
                   {{ t('orders.submitted.days', { count: order.lead_time_days }) }}
@@ -137,23 +153,24 @@
 </template>
 
 <script>
-import { ref, onMounted, watch, computed } from 'vue'
-import { api } from '../api'
-import { useFilters } from '../composables/useFilters'
-import { useI18n } from '../composables/useI18n'
-import { formatCurrency } from '../utils/currency'
+import { ref, onMounted, watch, computed } from 'vue';
+import { api } from '../api';
+import { useFilters } from '../composables/useFilters';
+import { useI18n } from '../composables/useI18n';
+import { formatCurrency } from '../utils/currency';
 
 export default {
   name: 'Orders',
   setup() {
-    const { t, currentLocale, currentCurrency, translateProductName, translateCustomerName } = useI18n()
+    const { t, currentLocale, currentCurrency, translateProductName, translateCustomerName } =
+      useI18n();
 
     const currencySymbol = computed(() => {
-      return currentCurrency.value === 'JPY' ? '¥' : '$'
-    })
-    const loading = ref(true)
-    const error = ref(null)
-    const orders = ref([])
+      return currentCurrency.value === 'JPY' ? '¥' : '$';
+    });
+    const loading = ref(true);
+    const error = ref(null);
+    const orders = ref([]);
 
     // Use shared filters
     const {
@@ -161,93 +178,93 @@ export default {
       selectedLocation,
       selectedCategory,
       selectedStatus,
-      getCurrentFilters
-    } = useFilters()
+      getCurrentFilters,
+    } = useFilters();
 
     const loadOrders = async () => {
       try {
-        loading.value = true
-        const filters = getCurrentFilters()
-        const fetchedOrders = await api.getOrders(filters)
+        loading.value = true;
+        const filters = getCurrentFilters();
+        const fetchedOrders = await api.getOrders(filters);
 
         // Sort orders by order_date (earliest first)
         orders.value = fetchedOrders.sort((a, b) => {
-          const dateA = new Date(a.order_date)
-          const dateB = new Date(b.order_date)
-          return dateA - dateB
-        })
+          const dateA = new Date(a.order_date);
+          const dateB = new Date(b.order_date);
+          return dateA - dateB;
+        });
       } catch (err) {
-        error.value = 'Failed to load orders: ' + err.message
+        error.value = 'Failed to load orders: ' + err.message;
       } finally {
-        loading.value = false
+        loading.value = false;
       }
-    }
+    };
 
     // Watch for filter changes and reload data
     watch([selectedPeriod, selectedLocation, selectedCategory, selectedStatus], () => {
-      loadOrders()
-    })
+      loadOrders();
+    });
 
     const getOrdersByStatus = (status) => {
-      return orders.value.filter(order => order.status === status)
-    }
+      return orders.value.filter((order) => order.status === status);
+    };
 
     const getOrderStatusClass = (status) => {
       const statusMap = {
-        'Delivered': 'success',
-        'Shipped': 'info',
-        'Processing': 'warning',
-        'Backordered': 'danger'
-      }
-      return statusMap[status] || 'info'
-    }
+        Delivered: 'success',
+        Shipped: 'info',
+        Processing: 'warning',
+        Backordered: 'danger',
+      };
+      return statusMap[status] || 'info';
+    };
 
     const formatDate = (dateString) => {
-      const { currentLocale } = useI18n()
-      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
+      const { currentLocale } = useI18n();
+      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US';
       return new Date(dateString).toLocaleDateString(locale, {
         year: 'numeric',
         month: 'short',
-        day: 'numeric'
-      })
-    }
+        day: 'numeric',
+      });
+    };
 
     // Submitted restocking orders (independent of global filters and of loadOrders)
-    const submittedOrders = ref([])
-    const submittedLoading = ref(true)
-    const submittedError = ref(null)
+    const submittedOrders = ref([]);
+    const submittedLoading = ref(true);
+    const submittedError = ref(null);
 
     const loadSubmittedOrders = async () => {
       try {
-        submittedLoading.value = true
-        submittedError.value = null
-        const result = await api.getRestockOrders()
-        submittedOrders.value = Array.isArray(result) ? result : []
+        submittedLoading.value = true;
+        submittedError.value = null;
+        const result = await api.getRestockOrders();
+        submittedOrders.value = Array.isArray(result) ? result : [];
       } catch (err) {
-        submittedError.value = t('orders.submitted.loadError')
-        console.error('Failed to load submitted orders:', err)
+        submittedError.value = t('orders.submitted.loadError');
+        console.error('Failed to load submitted orders:', err);
       } finally {
-        submittedLoading.value = false
+        submittedLoading.value = false;
       }
-    }
+    };
 
     // Same format as formatDate, but returns an empty value for missing/invalid dates
     const formatSafeDate = (dateString) => {
-      if (!dateString) return '-'
-      const date = new Date(dateString)
-      if (isNaN(date.getTime())) return '-'
-      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      const options = { year: 'numeric', month: 'short', day: 'numeric' }
+      if (!dateString) return '-';
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return '-';
+      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US';
+      const options = { year: 'numeric', month: 'short', day: 'numeric' };
       // Date-only strings (YYYY-MM-DD) are parsed as UTC midnight: format them in UTC
       // so the day does not shift in time zones west of UTC
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) options.timeZone = 'UTC'
-      return date.toLocaleDateString(locale, options)
-    }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) options.timeZone = 'UTC';
+      return date.toLocaleDateString(locale, options);
+    };
 
     onMounted(() => {
-      loadOrders()
-      loadSubmittedOrders()
-    })
+      loadOrders();
+      loadSubmittedOrders();
+    });
 
     return {
       submittedOrders,
@@ -265,10 +282,10 @@ export default {
       formatDate,
       currencySymbol,
       translateProductName,
-      translateCustomerName
-    }
-  }
-}
+      translateCustomerName,
+    };
+  },
+};
 </script>
 
 <style scoped>
@@ -389,7 +406,9 @@ export default {
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
   padding: 0.75rem;
   z-index: 10;
   min-width: 300px;
