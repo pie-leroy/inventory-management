@@ -357,6 +357,54 @@ export default {
     noTasks: 'No tasks yet. Add your first task above!'
   },
 
+  // Purchase Order Modal
+  purchaseOrder: {
+    createPo: 'Create PO',
+    viewPo: 'View PO',
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order',
+    sku: 'SKU',
+    order: 'Order',
+    shortage: 'Shortage',
+    units: 'units',
+    poNumber: 'PO Number',
+    status: 'Status',
+    supplier: 'Supplier',
+    supplierPlaceholder: 'Supplier name',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost',
+    unitCostUsd: 'Unit Cost (USD)',
+    lineTotal: 'Line Total',
+    expectedDelivery: 'Expected Delivery',
+    createdDate: 'Created',
+    notes: 'Notes',
+    optional: 'optional',
+    submit: 'Create Purchase Order',
+    submitting: 'Creating...',
+    statuses: {
+      pending: 'Pending',
+      ordered: 'Ordered',
+      received: 'Received',
+      delivered: 'Delivered',
+      cancelled: 'Cancelled'
+    },
+    errors: {
+      supplierRequired: 'Supplier is required.',
+      supplierTooLong: 'Supplier must be 200 characters or fewer.',
+      quantityInvalid: 'Quantity must be a whole number greater than 0.',
+      unitCostRequired: 'Unit cost is required.',
+      unitCostNegative: 'Unit cost cannot be negative.',
+      unitCostTooHigh: 'Unit cost cannot exceed 1,000,000.',
+      deliveryRequired: 'Expected delivery date is required.',
+      deliveryInvalid: 'Enter a valid date.',
+      notesTooLong: 'Notes must be 500 characters or fewer.',
+      alreadyExists: 'A purchase order already exists for this item.',
+      submitFailed: 'Failed to create the purchase order. Please try again.',
+      notFound: 'No purchase order found for this item.',
+      loadFailed: 'Failed to load the purchase order.'
+    }
+  },
+
   // Language
   language: {
     english: 'English',

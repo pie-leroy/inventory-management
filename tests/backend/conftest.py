@@ -12,7 +12,7 @@ server_path = Path(__file__).parent.parent.parent / "server"
 sys.path.insert(0, str(server_path))
 
 from main import app
-from mock_data import submitted_restock_orders
+from mock_data import purchase_orders, submitted_restock_orders, tasks
 
 
 @pytest.fixture(autouse=True)
@@ -21,6 +21,22 @@ def reset_submitted_restock_orders():
     submitted_restock_orders.clear()
     yield
     submitted_restock_orders.clear()
+
+
+@pytest.fixture(autouse=True)
+def reset_tasks():
+    """Empty the in-memory tasks so tests stay independent."""
+    tasks.clear()
+    yield
+    tasks.clear()
+
+
+@pytest.fixture(autouse=True)
+def reset_purchase_orders():
+    """Restore the loaded purchase orders so tests stay independent."""
+    original = list(purchase_orders)
+    yield
+    purchase_orders[:] = original
 
 
 @pytest.fixture
