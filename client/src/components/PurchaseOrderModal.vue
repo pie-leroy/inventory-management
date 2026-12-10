@@ -2,14 +2,25 @@
   <Teleport to="body">
     <Transition name="modal">
       <div v-if="isOpen && backlogItem" class="modal-overlay" @click="close">
-        <div class="modal-container" role="dialog" aria-modal="true" :aria-labelledby="titleId" @click.stop>
+        <div
+          class="modal-container"
+          role="dialog"
+          aria-modal="true"
+          :aria-labelledby="titleId"
+          @click.stop
+        >
           <div class="modal-header">
             <h3 :id="titleId" class="modal-title">
               {{ mode === 'view' ? t('purchaseOrder.viewTitle') : t('purchaseOrder.createTitle') }}
             </h3>
             <button class="close-button" :aria-label="t('common.close')" @click="close">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path
+                  d="M15 5L5 15M5 5L15 15"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
               </svg>
             </button>
           </div>
@@ -28,7 +39,9 @@
                 </div>
                 <div class="info-item">
                   <div class="info-label">{{ t('purchaseOrder.shortage') }}</div>
-                  <div class="info-value shortage">{{ shortage }} {{ t('purchaseOrder.units') }}</div>
+                  <div class="info-value shortage">
+                    {{ shortage }} {{ t('purchaseOrder.units') }}
+                  </div>
                 </div>
               </div>
             </div>
@@ -45,7 +58,9 @@
                 <div class="info-item">
                   <div class="info-label">{{ t('purchaseOrder.status') }}</div>
                   <div class="info-value">
-                    <span class="badge" :class="statusClass(purchaseOrder.status)">{{ translateStatus(purchaseOrder.status) }}</span>
+                    <span class="badge" :class="statusClass(purchaseOrder.status)">{{
+                      translateStatus(purchaseOrder.status)
+                    }}</span>
                   </div>
                 </div>
                 <div class="info-item">
@@ -54,7 +69,9 @@
                 </div>
                 <div class="info-item">
                   <div class="info-label">{{ t('purchaseOrder.quantity') }}</div>
-                  <div class="info-value">{{ purchaseOrder.quantity }} {{ t('purchaseOrder.units') }}</div>
+                  <div class="info-value">
+                    {{ purchaseOrder.quantity }} {{ t('purchaseOrder.units') }}
+                  </div>
                 </div>
                 <div class="info-item">
                   <div class="info-label">{{ t('purchaseOrder.unitCost') }}</div>
@@ -66,7 +83,9 @@
                 </div>
                 <div class="info-item">
                   <div class="info-label">{{ t('purchaseOrder.expectedDelivery') }}</div>
-                  <div class="info-value">{{ formatDate(purchaseOrder.expected_delivery_date) }}</div>
+                  <div class="info-value">
+                    {{ formatDate(purchaseOrder.expected_delivery_date) }}
+                  </div>
                 </div>
                 <div class="info-item">
                   <div class="info-label">{{ t('purchaseOrder.createdDate') }}</div>
@@ -95,7 +114,9 @@
                   :placeholder="t('purchaseOrder.supplierPlaceholder')"
                   :disabled="submitting"
                 />
-                <div v-if="errors.supplier_name" class="field-error">{{ errors.supplier_name }}</div>
+                <div v-if="errors.supplier_name" class="field-error">
+                  {{ errors.supplier_name }}
+                </div>
               </div>
 
               <div class="form-row">
@@ -140,7 +161,9 @@
                   :class="{ invalid: errors.expected_delivery_date }"
                   :disabled="submitting"
                 />
-                <div v-if="errors.expected_delivery_date" class="field-error">{{ errors.expected_delivery_date }}</div>
+                <div v-if="errors.expected_delivery_date" class="field-error">
+                  {{ errors.expected_delivery_date }}
+                </div>
               </div>
 
               <div class="form-group">
@@ -191,46 +214,46 @@
 </template>
 
 <script>
-import { ref, reactive, computed, watch, onBeforeUnmount } from 'vue'
-import { api } from '../api'
-import { useI18n } from '../composables/useI18n'
-import { formatCurrencyWithDecimals } from '../utils/currency'
+import { ref, reactive, computed, watch, onBeforeUnmount } from 'vue';
+import { api } from '../api';
+import { useI18n } from '../composables/useI18n';
+import { formatCurrencyWithDecimals } from '../utils/currency';
 
-let instanceCounter = 0
-const MAX_UNIT_COST = 1000000
+let instanceCounter = 0;
+const MAX_UNIT_COST = 1000000;
 
 export default {
   name: 'PurchaseOrderModal',
   props: {
     isOpen: {
       type: Boolean,
-      default: false
+      default: false,
     },
     backlogItem: {
       type: Object,
-      default: null
+      default: null,
     },
     mode: {
       type: String,
       default: 'create',
-      validator: (value) => ['create', 'view'].includes(value)
-    }
+      validator: (value) => ['create', 'view'].includes(value),
+    },
   },
   emits: ['close', 'po-created'],
   setup(props, { emit }) {
-    const { t, currentLocale, currentCurrency, translateProductName } = useI18n()
+    const { t, currentLocale, currentCurrency, translateProductName } = useI18n();
 
-    instanceCounter += 1
-    const uid = `po-modal-${instanceCounter}`
-    const titleId = `${uid}-title`
-    const formId = `${uid}-form`
-    const fieldId = (name) => `${uid}-${name}`
+    instanceCounter += 1;
+    const uid = `po-modal-${instanceCounter}`;
+    const titleId = `${uid}-title`;
+    const formId = `${uid}-form`;
+    const fieldId = (name) => `${uid}-${name}`;
 
     // View mode state
-    const purchaseOrder = ref(null)
-    const loading = ref(false)
-    const loadError = ref(null)
-    let loadToken = 0
+    const purchaseOrder = ref(null);
+    const loading = ref(false);
+    const loadError = ref(null);
+    let loadToken = 0;
 
     // Create mode state
     const form = reactive({
@@ -238,224 +261,236 @@ export default {
       quantity: '',
       unit_cost: '',
       expected_delivery_date: '',
-      notes: ''
-    })
-    const errors = reactive({})
-    const submitError = ref(null)
-    const submitting = ref(false)
+      notes: '',
+    });
+    const errors = reactive({});
+    const submitError = ref(null);
+    const submitting = ref(false);
 
     const shortage = computed(() => {
-      if (!props.backlogItem) return 0
-      const needed = Number(props.backlogItem.quantity_needed) || 0
-      const available = Number(props.backlogItem.quantity_available) || 0
-      return Math.max(needed - available, 0)
-    })
+      if (!props.backlogItem) return 0;
+      const needed = Number(props.backlogItem.quantity_needed) || 0;
+      const available = Number(props.backlogItem.quantity_available) || 0;
+      return Math.max(needed - available, 0);
+    });
 
     const formatMoney = (amount) => {
-      const value = Number(amount)
-      if (!Number.isFinite(value)) return '-'
-      return formatCurrencyWithDecimals(value, currentCurrency.value, 2)
-    }
+      const value = Number(amount);
+      if (!Number.isFinite(value)) return '-';
+      return formatCurrencyWithDecimals(value, currentCurrency.value, 2);
+    };
 
     const formatDate = (dateString) => {
-      if (!dateString) return '-'
+      if (!dateString) return '-';
       // Date-only strings are parsed as UTC by Date; force local midnight to avoid off-by-one days
-      const normalized = /^\d{4}-\d{2}-\d{2}$/.test(dateString) ? `${dateString}T00:00:00` : dateString
-      const date = new Date(normalized)
-      if (isNaN(date.getTime())) return '-'
-      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      return date.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })
-    }
+      const normalized = /^\d{4}-\d{2}-\d{2}$/.test(dateString)
+        ? `${dateString}T00:00:00`
+        : dateString;
+      const date = new Date(normalized);
+      if (isNaN(date.getTime())) return '-';
+      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US';
+      return date.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
+    };
 
     const translateStatus = (status) => {
-      if (!status) return '-'
-      const key = `purchaseOrder.statuses.${String(status).toLowerCase()}`
-      const label = t(key)
-      return label === key ? status : label
-    }
+      if (!status) return '-';
+      const key = `purchaseOrder.statuses.${String(status).toLowerCase()}`;
+      const label = t(key);
+      return label === key ? status : label;
+    };
 
     const statusClass = (status) => {
-      const value = String(status || '').toLowerCase()
-      if (value === 'pending') return 'warning'
-      if (value === 'received' || value === 'delivered') return 'success'
-      return 'info'
-    }
+      const value = String(status || '').toLowerCase();
+      if (value === 'pending') return 'warning';
+      if (value === 'received' || value === 'delivered') return 'success';
+      return 'info';
+    };
 
     const viewTotal = computed(() => {
-      if (!purchaseOrder.value) return 0
-      return Number(purchaseOrder.value.quantity) * Number(purchaseOrder.value.unit_cost)
-    })
+      if (!purchaseOrder.value) return 0;
+      return Number(purchaseOrder.value.quantity) * Number(purchaseOrder.value.unit_cost);
+    });
 
     const formTotalLabel = computed(() => {
-      const quantity = Number(form.quantity)
-      const unitCost = Number(form.unit_cost)
-      if (form.quantity === '' || form.unit_cost === '' || !Number.isFinite(quantity) || !Number.isFinite(unitCost)) {
-        return '-'
+      const quantity = Number(form.quantity);
+      const unitCost = Number(form.unit_cost);
+      if (
+        form.quantity === '' ||
+        form.unit_cost === '' ||
+        !Number.isFinite(quantity) ||
+        !Number.isFinite(unitCost)
+      ) {
+        return '-';
       }
-      return formatMoney(quantity * unitCost)
-    })
+      return formatMoney(quantity * unitCost);
+    });
 
     const clearErrors = () => {
-      Object.keys(errors).forEach((key) => delete errors[key])
-    }
+      Object.keys(errors).forEach((key) => delete errors[key]);
+    };
 
     const resetForm = () => {
-      form.supplier_name = ''
-      form.quantity = shortage.value > 0 ? String(shortage.value) : ''
-      form.unit_cost = ''
-      form.expected_delivery_date = ''
-      form.notes = ''
-      clearErrors()
-      submitError.value = null
-      submitting.value = false
-    }
+      form.supplier_name = '';
+      form.quantity = shortage.value > 0 ? String(shortage.value) : '';
+      form.unit_cost = '';
+      form.expected_delivery_date = '';
+      form.notes = '';
+      clearErrors();
+      submitError.value = null;
+      submitting.value = false;
+    };
 
     const validate = () => {
-      clearErrors()
+      clearErrors();
 
-      const supplier = form.supplier_name.trim()
+      const supplier = form.supplier_name.trim();
       if (!supplier) {
-        errors.supplier_name = t('purchaseOrder.errors.supplierRequired')
+        errors.supplier_name = t('purchaseOrder.errors.supplierRequired');
       } else if (supplier.length > 200) {
-        errors.supplier_name = t('purchaseOrder.errors.supplierTooLong')
+        errors.supplier_name = t('purchaseOrder.errors.supplierTooLong');
       }
 
-      const quantity = Number(form.quantity)
+      const quantity = Number(form.quantity);
       if (form.quantity === '' || !Number.isInteger(quantity) || quantity <= 0) {
-        errors.quantity = t('purchaseOrder.errors.quantityInvalid')
+        errors.quantity = t('purchaseOrder.errors.quantityInvalid');
       }
 
-      const unitCost = Number(form.unit_cost)
+      const unitCost = Number(form.unit_cost);
       if (form.unit_cost === '' || !Number.isFinite(unitCost)) {
-        errors.unit_cost = t('purchaseOrder.errors.unitCostRequired')
+        errors.unit_cost = t('purchaseOrder.errors.unitCostRequired');
       } else if (unitCost < 0) {
-        errors.unit_cost = t('purchaseOrder.errors.unitCostNegative')
+        errors.unit_cost = t('purchaseOrder.errors.unitCostNegative');
       } else if (unitCost > MAX_UNIT_COST) {
-        errors.unit_cost = t('purchaseOrder.errors.unitCostTooHigh')
+        errors.unit_cost = t('purchaseOrder.errors.unitCostTooHigh');
       }
 
       if (!form.expected_delivery_date) {
-        errors.expected_delivery_date = t('purchaseOrder.errors.deliveryRequired')
+        errors.expected_delivery_date = t('purchaseOrder.errors.deliveryRequired');
       } else if (isNaN(new Date(`${form.expected_delivery_date}T00:00:00`).getTime())) {
-        errors.expected_delivery_date = t('purchaseOrder.errors.deliveryInvalid')
+        errors.expected_delivery_date = t('purchaseOrder.errors.deliveryInvalid');
       }
 
       if (form.notes.length > 500) {
-        errors.notes = t('purchaseOrder.errors.notesTooLong')
+        errors.notes = t('purchaseOrder.errors.notesTooLong');
       }
 
-      return Object.keys(errors).length === 0
-    }
+      return Object.keys(errors).length === 0;
+    };
 
     const extractServerError = (err) => {
-      const status = err && err.response && err.response.status
-      const detail = err && err.response && err.response.data && err.response.data.detail
+      const status = err && err.response && err.response.status;
+      const detail = err && err.response && err.response.data && err.response.data.detail;
 
       if (status === 409) {
-        return typeof detail === 'string' && detail ? detail : t('purchaseOrder.errors.alreadyExists')
+        return typeof detail === 'string' && detail
+          ? detail
+          : t('purchaseOrder.errors.alreadyExists');
       }
       if (Array.isArray(detail)) {
         const messages = detail.map((entry) => {
-          if (!entry || typeof entry !== 'object') return String(entry)
-          const field = Array.isArray(entry.loc) ? entry.loc.filter((part) => part !== 'body').join('.') : ''
-          return field ? `${field}: ${entry.msg}` : entry.msg
-        })
-        return messages.join(' | ')
+          if (!entry || typeof entry !== 'object') return String(entry);
+          const field = Array.isArray(entry.loc)
+            ? entry.loc.filter((part) => part !== 'body').join('.')
+            : '';
+          return field ? `${field}: ${entry.msg}` : entry.msg;
+        });
+        return messages.join(' | ');
       }
-      if (typeof detail === 'string' && detail) return detail
-      if (detail && typeof detail === 'object') return JSON.stringify(detail)
-      return t('purchaseOrder.errors.submitFailed')
-    }
+      if (typeof detail === 'string' && detail) return detail;
+      if (detail && typeof detail === 'object') return JSON.stringify(detail);
+      return t('purchaseOrder.errors.submitFailed');
+    };
 
     const submit = async () => {
-      if (submitting.value || !props.backlogItem) return
-      submitError.value = null
-      if (!validate()) return
+      if (submitting.value || !props.backlogItem) return;
+      submitError.value = null;
+      if (!validate()) return;
 
-      const notes = form.notes.trim()
+      const notes = form.notes.trim();
       const payload = {
         backlog_item_id: props.backlogItem.id,
         supplier_name: form.supplier_name.trim(),
         quantity: Number(form.quantity),
         unit_cost: Number(form.unit_cost),
         expected_delivery_date: form.expected_delivery_date,
-        notes: notes ? notes : null
-      }
+        notes: notes ? notes : null,
+      };
 
-      submitting.value = true
+      submitting.value = true;
       try {
-        const result = await api.createPurchaseOrder(payload)
-        emit('po-created', result)
+        const result = await api.createPurchaseOrder(payload);
+        emit('po-created', result);
       } catch (err) {
-        console.error('Failed to create purchase order:', err)
-        submitError.value = extractServerError(err)
+        console.error('Failed to create purchase order:', err);
+        submitError.value = extractServerError(err);
       } finally {
-        submitting.value = false
+        submitting.value = false;
       }
-    }
+    };
 
     const loadPurchaseOrder = async () => {
-      const token = ++loadToken
-      purchaseOrder.value = null
-      loadError.value = null
-      loading.value = true
+      const token = ++loadToken;
+      purchaseOrder.value = null;
+      loadError.value = null;
+      loading.value = true;
       try {
-        const result = await api.getPurchaseOrderByBacklogItem(props.backlogItem.id)
-        if (token !== loadToken) return
-        purchaseOrder.value = result
+        const result = await api.getPurchaseOrderByBacklogItem(props.backlogItem.id);
+        if (token !== loadToken) return;
+        purchaseOrder.value = result;
       } catch (err) {
-        if (token !== loadToken) return
-        console.error('Failed to load purchase order:', err)
-        const status = err && err.response && err.response.status
-        loadError.value = status === 404
-          ? t('purchaseOrder.errors.notFound')
-          : t('purchaseOrder.errors.loadFailed')
+        if (token !== loadToken) return;
+        console.error('Failed to load purchase order:', err);
+        const status = err && err.response && err.response.status;
+        loadError.value =
+          status === 404
+            ? t('purchaseOrder.errors.notFound')
+            : t('purchaseOrder.errors.loadFailed');
       } finally {
-        if (token === loadToken) loading.value = false
+        if (token === loadToken) loading.value = false;
       }
-    }
+    };
 
     const close = () => {
-      emit('close')
-    }
+      emit('close');
+    };
 
     const onKeydown = (event) => {
-      if (event.key === 'Escape') close()
-    }
+      if (event.key === 'Escape') close();
+    };
 
     // (Re)initialise whenever the modal opens or its subject changes
     watch(
       () => [props.isOpen, props.backlogItem, props.mode],
       ([isOpen, item, mode]) => {
         if (!isOpen || !item) {
-          loadToken += 1
-          return
+          loadToken += 1;
+          return;
         }
         if (mode === 'view') {
-          loadPurchaseOrder()
+          loadPurchaseOrder();
         } else {
-          loadToken += 1
-          resetForm()
+          loadToken += 1;
+          resetForm();
         }
       },
       { immediate: true }
-    )
+    );
 
     watch(
       () => props.isOpen,
       (isOpen) => {
         if (isOpen) {
-          document.addEventListener('keydown', onKeydown)
+          document.addEventListener('keydown', onKeydown);
         } else {
-          document.removeEventListener('keydown', onKeydown)
+          document.removeEventListener('keydown', onKeydown);
         }
       },
       { immediate: true }
-    )
+    );
 
     onBeforeUnmount(() => {
-      document.removeEventListener('keydown', onKeydown)
-    })
+      document.removeEventListener('keydown', onKeydown);
+    });
 
     return {
       t,
@@ -478,10 +513,10 @@ export default {
       translateStatus,
       statusClass,
       submit,
-      close
-    }
-  }
-}
+      close,
+    };
+  },
+};
 </script>
 
 <style scoped>
