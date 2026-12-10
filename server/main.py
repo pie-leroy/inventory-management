@@ -1,12 +1,13 @@
+import itertools
 import math
 import threading
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List, Optional
-from pydantic import BaseModel, Field
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, submitted_restock_orders
+from typing import List, Literal, Optional
+from pydantic import BaseModel, Field, field_validator
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, submitted_restock_orders, tasks
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -127,6 +128,26 @@ class CreatePurchaseOrderRequest(BaseModel):
     unit_cost: float
     expected_delivery_date: str
     notes: Optional[str] = None
+
+class Task(BaseModel):
+    id: str
+    title: str
+    priority: Literal['high', 'medium', 'low']
+    dueDate: str
+    status: Literal['pending', 'completed']
+
+class CreateTaskRequest(BaseModel):
+    title: str = Field(max_length=200)
+    priority: Literal['high', 'medium', 'low'] = 'medium'
+    dueDate: date
+
+    @field_validator('title')
+    @classmethod
+    def title_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError('title must not be blank')
+        return value
 
 # Upper bound for budgets: rejects inf/huge values that would break JSON serialization
 MAX_RESTOCK_BUDGET = 1_000_000_000
@@ -330,6 +351,50 @@ def create_restock_order(request: CreateRestockOrderRequest):
 def get_restock_orders():
     """Get submitted restocking orders, most recent first"""
     return list(reversed(submitted_restock_orders))
+
+# Tasks (in memory only, reset on restart). Ids are prefixed so they never collide
+# with the client-side mock tasks, whose ids are plain integers.
+task_lock = threading.Lock()
+task_id_counter = itertools.count(1)
+
+@app.get("/api/tasks", response_model=List[Task])
+def get_tasks():
+    """Get tasks, most recent first"""
+    return list(reversed(tasks))
+
+@app.post("/api/tasks", response_model=Task, status_code=201)
+def create_task(request: CreateTaskRequest):
+    """Create a pending task"""
+    with task_lock:
+        task = {
+            "id": f"task-{next(task_id_counter)}",
+            "title": request.title,
+            "priority": request.priority,
+            "dueDate": request.dueDate.isoformat(),
+            "status": "pending",
+        }
+        tasks.append(task)
+    return task
+
+@app.patch("/api/tasks/{task_id}", response_model=Task)
+def toggle_task(task_id: str):
+    """Toggle a task between pending and completed"""
+    with task_lock:
+        task = next((t for t in tasks if t["id"] == task_id), None)
+        if not task:
+            raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+        task["status"] = "pending" if task["status"] == "completed" else "completed"
+        return dict(task)
+
+@app.delete("/api/tasks/{task_id}", response_model=Task)
+def delete_task(task_id: str):
+    """Delete a task and return it"""
+    with task_lock:
+        task = next((t for t in tasks if t["id"] == task_id), None)
+        if not task:
+            raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+        tasks.remove(task)
+        return task
 
 @app.get("/api/backlog", response_model=List[BacklogItem])
 def get_backlog():
