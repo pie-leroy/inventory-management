@@ -6,6 +6,7 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '補充',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -101,6 +102,40 @@ export default {
     }
   },
 
+  // Restocking
+  restocking: {
+    title: '補充',
+    description: '予算を設定し、需要予測で最も必要な品目を補充します',
+    budget: '利用可能な予算',
+    budgetHint: '傾向、次に不足数の多い順に、予算が尽きるまで品目を推奨します。',
+    spent: '推奨支出額',
+    remaining: '残りの予算',
+    fullRestockCost: '全必要数を満たすコスト',
+    recommendations: '推奨品目',
+    empty: '予算が少なすぎて、どの品目も補充できません。',
+    loadError: '補充の推奨データの読み込みに失敗しました',
+    partial: '一部',
+    partialHint: '残りの予算に収まるよう数量を減らしています',
+    table: {
+      sku: 'SKU',
+      itemName: '品目名',
+      trend: '傾向',
+      shortfall: '不足数',
+      quantity: '発注数量',
+      unitCost: '単価',
+      lineTotal: '小計',
+      supplier: '仕入先',
+      leadTime: 'リードタイム'
+    },
+    days: '{count}日',
+    orderLeadTime: '納品リードタイム',
+    placeOrder: '発注する',
+    placing: '発注中...',
+    orderPlaced: 'オーダー {id} を送信しました。配達予定日: {date}（{days}日後）。',
+    viewOrders: '注文ページで確認',
+    orderError: '発注に失敗しました'
+  },
+
   // Orders
   orders: {
     title: '注文',
@@ -126,6 +161,24 @@ export default {
       status: 'ステータス',
       expectedDelivery: '予定配達日',
       actualDelivery: '実際の配達日'
+    },
+    submitted: {
+      title: '発注済みオーダー',
+      ignoresFilters: '補充オーダーは上のフィルターの影響を受けません。',
+      empty: '補充オーダーはまだ送信されていません。',
+      goToRestocking: '補充ページへ',
+      loadError: '発注済みオーダーの読み込みに失敗しました',
+      orderId: 'オーダーID',
+      submittedOn: '送信日時',
+      items: '品目',
+      linesCount: '{count}行',
+      totalCost: '合計コスト',
+      leadTime: '納品リードタイム',
+      days: '{count}日',
+      expectedDelivery: '予定配達日',
+      status: 'ステータス',
+      statusSubmitted: '送信済み',
+      supplier: '仕入先'
     }
   },
 
