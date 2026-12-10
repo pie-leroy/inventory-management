@@ -1,12 +1,13 @@
+import itertools
 import math
 import threading
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List, Optional
-from pydantic import BaseModel, Field
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, submitted_restock_orders
+from typing import List, Literal, Optional
+from pydantic import BaseModel, Field, field_validator
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, submitted_restock_orders, tasks
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -108,6 +109,7 @@ class BacklogItem(BaseModel):
     days_delayed: int
     priority: str
     has_purchase_order: Optional[bool] = False
+    purchase_order_id: Optional[str] = None
 
 class PurchaseOrder(BaseModel):
     id: str
@@ -120,13 +122,52 @@ class PurchaseOrder(BaseModel):
     created_date: str
     notes: Optional[str] = None
 
+# Upper bound for unit costs: rejects inf/huge values that would break JSON serialization
+MAX_UNIT_COST = 1_000_000
+
 class CreatePurchaseOrderRequest(BaseModel):
     backlog_item_id: str
-    supplier_name: str
-    quantity: int
-    unit_cost: float
+    supplier_name: str = Field(max_length=200)
+    quantity: int = Field(gt=0)
+    unit_cost: float = Field(ge=0, le=MAX_UNIT_COST)
     expected_delivery_date: str
-    notes: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator('supplier_name')
+    @classmethod
+    def supplier_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError('supplier_name must not be blank')
+        return value
+
+    @field_validator('expected_delivery_date')
+    @classmethod
+    def delivery_date_is_iso(cls, value: str) -> str:
+        try:
+            return date.fromisoformat(value).isoformat()
+        except ValueError:
+            raise ValueError('expected_delivery_date must be a YYYY-MM-DD date')
+
+class Task(BaseModel):
+    id: str
+    title: str
+    priority: Literal['high', 'medium', 'low']
+    dueDate: str
+    status: Literal['pending', 'completed']
+
+class CreateTaskRequest(BaseModel):
+    title: str = Field(max_length=200)
+    priority: Literal['high', 'medium', 'low'] = 'medium'
+    dueDate: date
+
+    @field_validator('title')
+    @classmethod
+    def title_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError('title must not be blank')
+        return value
 
 # Upper bound for budgets: rejects inf/huge values that would break JSON serialization
 MAX_RESTOCK_BUDGET = 1_000_000_000
@@ -331,6 +372,50 @@ def get_restock_orders():
     """Get submitted restocking orders, most recent first"""
     return list(reversed(submitted_restock_orders))
 
+# Tasks (in memory only, reset on restart). Ids are prefixed so they never collide
+# with the client-side mock tasks, whose ids are plain integers.
+task_lock = threading.Lock()
+task_id_counter = itertools.count(1)
+
+@app.get("/api/tasks", response_model=List[Task])
+def get_tasks():
+    """Get tasks, most recent first"""
+    return list(reversed(tasks))
+
+@app.post("/api/tasks", response_model=Task, status_code=201)
+def create_task(request: CreateTaskRequest):
+    """Create a pending task"""
+    with task_lock:
+        task = {
+            "id": f"task-{next(task_id_counter)}",
+            "title": request.title,
+            "priority": request.priority,
+            "dueDate": request.dueDate.isoformat(),
+            "status": "pending",
+        }
+        tasks.append(task)
+    return task
+
+@app.patch("/api/tasks/{task_id}", response_model=Task)
+def toggle_task(task_id: str):
+    """Toggle a task between pending and completed"""
+    with task_lock:
+        task = next((t for t in tasks if t["id"] == task_id), None)
+        if not task:
+            raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+        task["status"] = "pending" if task["status"] == "completed" else "completed"
+        return dict(task)
+
+@app.delete("/api/tasks/{task_id}", response_model=Task)
+def delete_task(task_id: str):
+    """Delete a task and return it"""
+    with task_lock:
+        task = next((t for t in tasks if t["id"] == task_id), None)
+        if not task:
+            raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+        tasks.remove(task)
+        return task
+
 @app.get("/api/backlog", response_model=List[BacklogItem])
 def get_backlog():
     """Get backlog items with purchase order status"""
@@ -339,10 +424,49 @@ def get_backlog():
     for item in backlog_items:
         item_dict = dict(item)
         # Check if this backlog item has a purchase order
-        has_po = any(po["backlog_item_id"] == item["id"] for po in purchase_orders)
-        item_dict["has_purchase_order"] = has_po
+        po = next((po for po in purchase_orders if po["backlog_item_id"] == item["id"]), None)
+        item_dict["has_purchase_order"] = po is not None
+        item_dict["purchase_order_id"] = po["id"] if po else None
         result.append(item_dict)
     return result
+
+# Purchase orders created at runtime live in the in-memory purchase_orders list
+purchase_order_lock = threading.Lock()
+purchase_order_id_counter = itertools.count(1)
+
+@app.post("/api/purchase-orders", response_model=PurchaseOrder, status_code=201)
+def create_purchase_order(request: CreatePurchaseOrderRequest):
+    """Create a purchase order for a backlog item (one per backlog item)"""
+    if not any(item["id"] == request.backlog_item_id for item in backlog_items):
+        raise HTTPException(status_code=404, detail=f"Backlog item {request.backlog_item_id} not found")
+
+    with purchase_order_lock:
+        if any(po["backlog_item_id"] == request.backlog_item_id for po in purchase_orders):
+            raise HTTPException(
+                status_code=409,
+                detail=f"Backlog item {request.backlog_item_id} already has a purchase order"
+            )
+        po = {
+            "id": f"PO-{next(purchase_order_id_counter):04d}",
+            "backlog_item_id": request.backlog_item_id,
+            "supplier_name": request.supplier_name,
+            "quantity": request.quantity,
+            "unit_cost": request.unit_cost,
+            "expected_delivery_date": request.expected_delivery_date,
+            "status": "pending",
+            "created_date": date.today().isoformat(),
+            "notes": request.notes,
+        }
+        purchase_orders.append(po)
+    return po
+
+@app.get("/api/purchase-orders/{backlog_item_id}", response_model=PurchaseOrder)
+def get_purchase_order_by_backlog_item(backlog_item_id: str):
+    """Get the purchase order of a backlog item"""
+    po = next((po for po in purchase_orders if po["backlog_item_id"] == backlog_item_id), None)
+    if not po:
+        raise HTTPException(status_code=404, detail=f"No purchase order for backlog item {backlog_item_id}")
+    return po
 
 @app.get("/api/dashboard/summary")
 def get_dashboard_summary(
