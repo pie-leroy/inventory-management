@@ -985,6 +985,8 @@ export default {
 
 .h-bar {
   height: 100%;
+  /* Keep the smallest bars wide enough to show their value label */
+  min-width: 5.5rem;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -996,6 +998,7 @@ export default {
   font-size: 0.813rem;
   font-weight: 700;
   color: white;
+  white-space: nowrap;
 }
 
 .line-chart {
