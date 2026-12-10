@@ -54,6 +54,7 @@ npm install && npm run dev
 - `GET /api/dashboard/summary` - All filters
 - `GET /api/demand`, `/api/backlog` - No filters
 - `GET /api/spending/*` - Summary, monthly, categories, transactions
+- `GET /api/restocking/recommendations?budget=` - Greedy plan from `/api/demand` (needs = forecast - `current_stock`, by trend then shortfall); `POST /api/restocking/orders` (server recomputes costs and lead time), `GET /api/restocking/orders` - Submitted orders live in the in-memory `submitted_restock_orders` list (reset on restart, separate from customer `orders`)
 
 ## Common Issues
 1. Use unique keys in v-for (not `index`) - use `sku`, `month`, etc.
