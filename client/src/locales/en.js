@@ -6,6 +6,7 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -101,6 +102,40 @@ export default {
     }
   },
 
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Set a budget and restock the items the demand forecast needs most',
+    budget: 'Available Budget',
+    budgetHint: 'Items are recommended by trend, then by largest shortfall, until the budget is used.',
+    spent: 'Recommended Spend',
+    remaining: 'Remaining Budget',
+    fullRestockCost: 'Cost to Cover All Needs',
+    recommendations: 'Recommended Items',
+    empty: 'The budget is too low to restock any item.',
+    loadError: 'Failed to load restocking recommendations',
+    partial: 'Partial',
+    partialHint: 'Quantity reduced to fit the remaining budget',
+    table: {
+      sku: 'SKU',
+      itemName: 'Item Name',
+      trend: 'Trend',
+      shortfall: 'Shortfall',
+      quantity: 'Order Qty',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      supplier: 'Supplier',
+      leadTime: 'Lead Time'
+    },
+    days: '{count} days',
+    orderLeadTime: 'Order delivery lead time',
+    placeOrder: 'Place Order',
+    placing: 'Placing order...',
+    orderPlaced: 'Order {id} submitted. Expected delivery on {date} ({days} days).',
+    viewOrders: 'View in Orders',
+    orderError: 'Failed to place the order'
+  },
+
   // Orders
   orders: {
     title: 'Orders',
@@ -126,6 +161,24 @@ export default {
       status: 'Status',
       expectedDelivery: 'Expected Delivery',
       actualDelivery: 'Actual Delivery'
+    },
+    submitted: {
+      title: 'Submitted Orders',
+      ignoresFilters: 'Restocking orders are not affected by the filters above.',
+      empty: 'No restocking order submitted yet.',
+      goToRestocking: 'Go to Restocking',
+      loadError: 'Failed to load submitted orders',
+      orderId: 'Order ID',
+      submittedOn: 'Submitted',
+      items: 'Items',
+      linesCount: '{count} lines',
+      totalCost: 'Total Cost',
+      leadTime: 'Delivery Lead Time',
+      days: '{count} days',
+      expectedDelivery: 'Expected Delivery',
+      status: 'Status',
+      statusSubmitted: 'Submitted',
+      supplier: 'Supplier'
     }
   },
 
