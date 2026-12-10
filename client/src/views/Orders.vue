@@ -75,6 +75,64 @@
         </div>
       </div>
     </div>
+
+    <!-- Submitted restocking orders: independent of the orders loading/error state and of the global filters -->
+    <div class="card submitted-card">
+      <div class="card-header submitted-header">
+        <h3 class="card-title">{{ t('orders.submitted.title') }} ({{ submittedOrders.length }})</h3>
+        <p class="submitted-note">{{ t('orders.submitted.ignoresFilters') }}</p>
+      </div>
+      <div v-if="submittedLoading" class="loading">{{ t('common.loading') }}</div>
+      <div v-else-if="submittedError" class="error">{{ submittedError }}</div>
+      <div v-else-if="submittedOrders.length === 0" class="submitted-empty">
+        <p>{{ t('orders.submitted.empty') }}</p>
+        <router-link to="/restocking">{{ t('orders.submitted.goToRestocking') }}</router-link>
+      </div>
+      <div v-else class="table-container">
+        <table class="orders-table">
+          <thead>
+            <tr>
+              <th class="col-order-number">{{ t('orders.submitted.orderId') }}</th>
+              <th class="col-date">{{ t('orders.submitted.submittedOn') }}</th>
+              <th class="col-items">{{ t('orders.submitted.items') }}</th>
+              <th class="col-value">{{ t('orders.submitted.totalCost') }}</th>
+              <th class="col-lead-time">{{ t('orders.submitted.leadTime') }}</th>
+              <th class="col-date">{{ t('orders.submitted.expectedDelivery') }}</th>
+              <th class="col-status">{{ t('orders.submitted.status') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="order in submittedOrders" :key="order.id">
+              <td class="col-order-number"><strong>{{ order.id }}</strong></td>
+              <td class="col-date">{{ formatSafeDate(order.created_at) }}</td>
+              <td class="col-items">
+                <details class="items-details">
+                  <summary class="items-summary">
+                    {{ t('orders.submitted.linesCount', { count: (order.lines || []).length }) }}
+                  </summary>
+                  <div class="items-dropdown">
+                    <div v-for="line in order.lines || []" :key="line.item_sku" class="item-entry">
+                      <span class="item-name">{{ translateProductName(line.item_name) }} ({{ line.item_sku }}) x {{ line.quantity }}</span>
+                      <span class="item-meta">{{ t('orders.submitted.supplier') }}: {{ line.supplier_name }}</span>
+                    </div>
+                  </div>
+                </details>
+              </td>
+              <td class="col-value"><strong>{{ formatCurrency(order.total_cost, currentCurrency) }}</strong></td>
+              <td class="col-lead-time">
+                <span class="badge info lead-time-badge">
+                  {{ t('orders.submitted.days', { count: order.lead_time_days }) }}
+                </span>
+              </td>
+              <td class="col-date">{{ formatSafeDate(order.expected_delivery) }}</td>
+              <td class="col-status">
+                <span class="badge info">{{ t('orders.submitted.statusSubmitted') }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -83,11 +141,12 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrency } from '../utils/currency'
 
 export default {
   name: 'Orders',
   setup() {
-    const { t, currentCurrency, translateProductName, translateCustomerName } = useI18n()
+    const { t, currentLocale, currentCurrency, translateProductName, translateCustomerName } = useI18n()
 
     const currencySymbol = computed(() => {
       return currentCurrency.value === 'JPY' ? '¥' : '$'
@@ -153,9 +212,50 @@ export default {
       })
     }
 
-    onMounted(loadOrders)
+    // Submitted restocking orders (independent of global filters and of loadOrders)
+    const submittedOrders = ref([])
+    const submittedLoading = ref(true)
+    const submittedError = ref(null)
+
+    const loadSubmittedOrders = async () => {
+      try {
+        submittedLoading.value = true
+        submittedError.value = null
+        const result = await api.getRestockOrders()
+        submittedOrders.value = Array.isArray(result) ? result : []
+      } catch (err) {
+        submittedError.value = t('orders.submitted.loadError')
+        console.error('Failed to load submitted orders:', err)
+      } finally {
+        submittedLoading.value = false
+      }
+    }
+
+    // Same format as formatDate, but returns an empty value for missing/invalid dates
+    const formatSafeDate = (dateString) => {
+      if (!dateString) return '-'
+      const date = new Date(dateString)
+      if (isNaN(date.getTime())) return '-'
+      const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
+      const options = { year: 'numeric', month: 'short', day: 'numeric' }
+      // Date-only strings (YYYY-MM-DD) are parsed as UTC midnight: format them in UTC
+      // so the day does not shift in time zones west of UTC
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) options.timeZone = 'UTC'
+      return date.toLocaleDateString(locale, options)
+    }
+
+    onMounted(() => {
+      loadOrders()
+      loadSubmittedOrders()
+    })
 
     return {
+      submittedOrders,
+      submittedLoading,
+      submittedError,
+      formatSafeDate,
+      formatCurrency,
+      currentCurrency,
       t,
       loading,
       error,
@@ -201,6 +301,48 @@ export default {
 
 .col-value {
   width: 120px;
+}
+
+.col-lead-time {
+  width: 150px;
+}
+
+/* Submitted orders section */
+.submitted-card {
+  margin-top: 1.5rem;
+}
+
+.submitted-header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.submitted-note {
+  margin: 0;
+  font-size: 0.813rem;
+  color: #64748b;
+}
+
+.submitted-empty {
+  padding: 1.5rem;
+  color: #64748b;
+}
+
+.submitted-empty p {
+  margin: 0 0 0.5rem;
+}
+
+.submitted-empty a {
+  color: #3b82f6;
+  font-weight: 500;
+}
+
+.lead-time-badge {
+  font-size: 0.875rem;
+  font-weight: 700;
+  padding: 0.25rem 0.75rem;
+  white-space: nowrap;
 }
 
 /* Items details styling */
